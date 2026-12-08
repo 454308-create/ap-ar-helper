@@ -1,0 +1,2483 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>新手應付／應收帳務與結算小幫手（會員與 QR 掃碼登入版）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+          帳
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">
+              新手應付／應收帳務與結算小幫手
+            </h1>
+            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+              會員與 QR 登入版
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 truncate">
+            區分應付 AP／應收 AR、支票與甲存追蹤、銀行利息、零用金獨立餘額與送前核對預覽
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <div class="flex items-center gap-2 text-xs font-medium text-slate-700 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>目前會員：</span>
+          <strong id="currentMemberNameLabel" class="text-slate-900">尚未登入</strong>
+          <span id="currentMemberIdLabel" class="text-[11px] text-slate-400"></span>
+        </div>
+
+        <button
+          id="openAuthModalBtn"
+          type="button"
+          class="px-3 py-2 text-xs font-semibold rounded-xl border border-indigo-200 bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.99] transition cursor-pointer"
+        >
+          會員／QR 登入
+        </button>
+
+        <button
+          id="openMemberQrBtn"
+          type="button"
+          class="px-3 py-2 text-xs font-semibold rounded-xl border border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100 active:scale-[0.99] transition cursor-pointer"
+        >
+          我的 QR 登入碼
+        </button>
+
+        <button
+          id="logoutMemberBtn"
+          type="button"
+          class="hidden px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 active:scale-[0.99] transition cursor-pointer"
+        >
+          登出
+        </button>
+
+        <span
+          id="cloudSyncBadge"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 tabular-nums"
+        >
+          本機模式
+        </span>
+
+        <button
+          id="syncCloudNowBtn"
+          type="button"
+          class="px-3 py-2 text-xs font-semibold rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 active:scale-[0.99] transition cursor-pointer"
+        >
+          同步雲端
+        </button>
+
+        <button
+          id="exportSheetCsvBtn"
+          type="button"
+          class="px-3 py-2 text-xs font-semibold rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 active:scale-[0.99] transition cursor-pointer"
+        >
+          匯出試算表 CSV
+        </button>
+
+        <button
+          id="toggleSheetWebhookBtn"
+          type="button"
+          class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 active:scale-[0.99] transition cursor-pointer"
+        >
+          試算表連線設定
+        </button>
+
+        <button
+          id="resetDemoBtn"
+          type="button"
+          class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 active:scale-[0.99] transition cursor-pointer"
+        >
+          還原會員範例
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 會員登入／註冊與 QR 掃碼登入視窗 -->
+  <div
+    id="authModal"
+    class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+  >
+    <div class="bg-white rounded-3xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden my-auto">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">
+            帳務小幫手・會員與 QR Code 掃碼登入
+          </h2>
+          <p class="text-xs text-slate-500">
+            支援帳號密碼登入、快速註冊新會員，以及相機掃描 QR Code 或輸入登入碼登入
+          </p>
+        </div>
+        <button
+          id="closeAuthModalBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+        >
+          關閉
+        </button>
+      </div>
+
+      <div class="px-6 pt-4 flex flex-wrap gap-2 border-b border-slate-100 pb-3">
+        <button
+          id="tabAccountLoginBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white cursor-pointer"
+        >
+          會員帳號登入
+        </button>
+        <button
+          id="tabRegisterMemberBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
+        >
+          註冊新會員
+        </button>
+        <button
+          id="tabQrScanLoginBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-violet-600 text-white hover:bg-violet-700 cursor-pointer"
+        >
+          QR Code 掃碼登入
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <div id="panelAccountLogin" class="space-y-4">
+          <form id="memberLoginForm" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="loginMemberIdInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                  會員帳號／Email *
+                </label>
+                <input
+                  id="loginMemberIdInput"
+                  type="text"
+                  required
+                  placeholder="例如：xiaoya 或 kevin"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label for="loginMemberPassInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                  登入密碼 *
+                </label>
+                <input
+                  id="loginMemberPassInput"
+                  type="password"
+                  required
+                  placeholder="請輸入密碼"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 cursor-pointer"
+            >
+              立即登入會員帳號
+            </button>
+          </form>
+
+          <div class="pt-3 border-t border-slate-100">
+            <div class="text-xs font-semibold text-slate-500 mb-2">快速切換已建立會員：</div>
+            <div id="quickMemberList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+        </div>
+
+        <div id="panelRegisterMember" class="hidden space-y-4">
+          <form id="memberRegisterForm" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
+                <label for="regMemberNameInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                  姓名／稱呼 *
+                </label>
+                <input
+                  id="regMemberNameInput"
+                  type="text"
+                  required
+                  placeholder="例如：林會計"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label for="regMemberIdInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                  自訂會員帳號 *
+                </label>
+                <input
+                  id="regMemberIdInput"
+                  type="text"
+                  required
+                  placeholder="例如：lin_acc"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label for="regMemberPassInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                  設定密碼 *
+                </label>
+                <input
+                  id="regMemberPassInput"
+                  type="password"
+                  required
+                  minlength="4"
+                  placeholder="至少 4 碼"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 cursor-pointer"
+            >
+              建立會員帳號並進入帳務
+            </button>
+          </form>
+        </div>
+
+        <div id="panelQrScanLogin" class="hidden space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-violet-200 bg-violet-50/40 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-violet-950">1. 相機掃描會員 QR Code</span>
+                <div class="flex items-center gap-1.5">
+                  <button
+                    id="startQrCameraBtn"
+                    type="button"
+                    class="px-2.5 py-1 rounded-lg bg-violet-600 text-white text-xs font-semibold hover:bg-violet-700 cursor-pointer"
+                  >
+                    開啟相機
+                  </button>
+                  <button
+                    id="stopQrCameraBtn"
+                    type="button"
+                    class="hidden px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-100 cursor-pointer"
+                  >
+                    停止
+                  </button>
+                </div>
+              </div>
+
+              <div
+                id="qrReaderBox"
+                class="w-full min-h-[190px] rounded-xl bg-slate-900/90 text-white flex items-center justify-center text-xs text-slate-300 overflow-hidden p-2 text-center"
+              >
+                點擊「開啟相機」掃描會員 QR Code，或直接在下方輸入／貼上 QR 登入碼
+              </div>
+
+              <div class="space-y-2 pt-1">
+                <label for="qrPayloadManualInput" class="block text-xs font-semibold text-slate-700">
+                  或貼上／輸入 QR 登入碼（Token）：
+                </label>
+                <div class="flex items-center gap-2">
+                  <input
+                    id="qrPayloadManualInput"
+                    type="text"
+                    placeholder="貼上 QR 登入碼或會員帳號..."
+                    class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-violet-500 focus:outline-none"
+                  />
+                  <button
+                    id="verifyQrPayloadBtn"
+                    type="button"
+                    class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 cursor-pointer"
+                  >
+                    驗證登入
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col items-center justify-between space-y-3">
+              <div class="w-full">
+                <label for="qrTargetMemberSelect" class="block text-xs font-bold text-slate-800 mb-1.5">
+                  2. 產生會員登入 QR Code（供跨裝置掃描）
+                </label>
+                <select
+                  id="qrTargetMemberSelect"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-violet-500 focus:outline-none"
+                ></select>
+              </div>
+
+              <div
+                id="qrCodeCanvasContainer"
+                class="p-3 bg-white rounded-2xl border border-slate-200 shadow-xs flex items-center justify-center min-h-[164px] min-w-[164px]"
+              ></div>
+
+              <div class="w-full space-y-1.5 text-center">
+                <div id="qrTokenPreviewText" class="text-[11px] font-mono text-slate-600 bg-white border border-slate-200 rounded-lg px-2 py-1 truncate"></div>
+                <div class="flex items-center justify-center gap-2">
+                  <button
+                    id="copyQrTokenBtn"
+                    type="button"
+                    class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  >
+                    複製登入碼
+                  </button>
+                  <button
+                    id="refreshQrTokenBtn"
+                    type="button"
+                    class="px-2.5 py-1 rounded-lg bg-violet-100 text-violet-800 text-xs font-semibold hover:bg-violet-200 cursor-pointer"
+                  >
+                    重新產生 QR
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 系統訊息提示列 -->
+  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm rounded-2xl bg-slate-900 text-white px-4 py-3 text-xs sm:text-sm shadow-xl border border-slate-700 flex items-center gap-2.5">
+    <span id="toastIcon" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toastMessage">已更新</span>
+  </div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Google 試算表同步網址設定 -->
+    <section id="sheetWebhookPanel" class="hidden bg-white rounded-2xl p-4 sm:p-5 border border-emerald-200 shadow-xs space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">
+            Google 試算表同步設定（選填）
+          </h2>
+          <p class="text-xs text-slate-500">
+            可直接點上方「匯出試算表 CSV」匯入 Google 試算表；若已建立 Google Apps Script 網址，也可貼在下方一鍵推送最新帳務。
+          </p>
+        </div>
+        <span id="sheetWebhookStatus" class="text-xs font-semibold text-slate-500">尚未設定同步網址</span>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <input
+          id="sheetWebhookUrlInput"
+          type="url"
+          placeholder="貼上 Google Apps Script 網頁應用程式網址（https://script.google.com/...）"
+          class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-emerald-500 focus:outline-none"
+        />
+        <button
+          id="saveSheetWebhookBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-semibold hover:bg-emerald-700 cursor-pointer"
+        >
+          儲存網址
+        </button>
+        <button
+          id="pushSheetNowBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 cursor-pointer"
+        >
+          立即推送至試算表
+        </button>
+      </div>
+    </section>
+
+    <!-- 一、核心統計與零用金／甲存小卡片區 -->
+    <section aria-label="帳務總覽與帳戶小卡片" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">
+              應付帳款（AP）
+            </span>
+            <span id="apCountBadge" class="text-xs text-slate-500 tabular-nums">0 筆</span>
+          </div>
+          <div id="apTotalAmount" class="mt-3 text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">$0</div>
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 tabular-nums">
+          <span>待付款／待沖銷</span>
+          <span id="apPendingAmount" class="font-semibold text-rose-600">$0</span>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
+              應收帳款（AR）
+            </span>
+            <span id="arCountBadge" class="text-xs text-slate-500 tabular-nums">0 筆</span>
+          </div>
+          <div id="arTotalAmount" class="mt-3 text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">$0</div>
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 tabular-nums">
+          <span>待收款／待沖銷</span>
+          <span id="arPendingAmount" class="font-semibold text-emerald-700">$0</span>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">
+              甲存與支票追蹤
+            </span>
+            <span id="unpresentedCheckCount" class="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full font-medium tabular-nums">
+              未兌現 0 張
+            </span>
+          </div>
+          <div id="unpresentedCheckAmount" class="mt-3 text-2xl sm:text-3xl font-bold text-indigo-900 tabular-nums">$0</div>
+          <p class="text-xs text-slate-500 mt-1">已開立未兌現支票總額（注意甲存餘額）</p>
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600 tabular-nums">
+          <span>甲存相關／銀行利息</span>
+          <span id="bankInterestTotal" class="font-semibold text-slate-800">$0</span>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-sky-200/90 shadow-xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full">
+              零用金（獨立帳戶）
+            </span>
+            <button
+              id="togglePettyEditBtn"
+              type="button"
+              class="text-xs font-semibold text-sky-700 hover:text-sky-900 underline underline-offset-2 cursor-pointer"
+            >
+              直接改餘額
+            </button>
+          </div>
+
+          <div class="mt-3 flex items-baseline justify-between gap-2 flex-wrap">
+            <div id="pettyCashRemainingAmount" class="text-2xl sm:text-3xl font-bold text-sky-700 tabular-nums">
+              $0
+            </div>
+            <span class="text-xs font-semibold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full">
+              剩下餘額
+            </span>
+            <span id="pettyCashLowBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700">
+              餘額偏低
+            </span>
+          </div>
+
+          <div class="mt-2.5 rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 text-xs text-slate-700 space-y-1 tabular-nums">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">累計扣除支出：</span>
+              <span id="pettyCashDeductedText" class="font-semibold text-rose-600">-$0</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">累計撥補增加：</span>
+              <span id="pettyCashReplenishedText" class="font-medium text-emerald-700">+$0</span>
+            </div>
+            <div class="pt-1 border-t border-slate-200/70">
+              <div class="text-[10px] text-slate-400">零用金餘額算式（原填餘額 － 花費扣除 ＋ 撥補）</div>
+              <p id="pettyCashCalcFormulaText" class="text-xs text-sky-900 font-bold pt-0.5 tabular-nums">
+                原填 0 － 扣除 0 ＋ 撥補 0 ＝ 0
+              </p>
+            </div>
+          </div>
+
+          <div id="pettyCashEditBox" class="hidden mt-3 pt-3 border-t border-slate-200 space-y-2">
+            <label for="pettyCashBalanceInput" class="block text-xs font-medium text-slate-700">
+              填入原本／基準零用金餘額（免填項目，花費會從這裡扣掉）
+            </label>
+            <div class="flex items-center gap-2">
+              <input
+                id="pettyCashBalanceInput"
+                type="number"
+                step="1"
+                placeholder="輸入現有餘額"
+                class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-900 tabular-nums focus:border-sky-500 focus:outline-none"
+              />
+              <button
+                id="savePettyBalanceBtn"
+                type="button"
+                class="shrink-0 px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-semibold hover:bg-sky-700 cursor-pointer"
+              >
+                存新餘額
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 二、應付／應收記帳表單與本次報帳結算預覽 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs">
+        <div class="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div>
+            <h2 id="formTitle" class="text-base sm:text-lg font-bold text-slate-900">
+              新增應付／應收帳務紀錄
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              新手小提醒：先選「應付 AP」或「應收 AR」，再開支票或繳銀行利息時別忘了填寫支票／帳戶細節。
+            </p>
+          </div>
+          <button
+            id="cancelEditBtn"
+            type="button"
+            class="hidden px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 cursor-pointer"
+          >
+            取消編輯
+          </button>
+        </div>
+
+        <form id="ledgerForm" class="mt-4 space-y-4">
+          <input type="hidden" id="editingRecordId" value="" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="ledgerType" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                帳別（應付 / 應收）*
+              </label>
+              <select
+                id="ledgerType"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="AP">應付帳款（AP・要付給別人）</option>
+                <option value="AR">應收帳款（AR・別人要付給公司）</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="recordDate" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                發生／入帳日期 *
+              </label>
+              <input
+                id="recordDate"
+                type="date"
+                required
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="recordAmount" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                金額（元）*
+              </label>
+              <input
+                id="recordAmount"
+                type="number"
+                min="1"
+                step="1"
+                required
+                placeholder="例如：3500"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="counterpartyInput" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                對象名稱（廠商／客戶／銀行）*
+              </label>
+              <input
+                id="counterpartyInput"
+                type="text"
+                required
+                placeholder="例如：XX文具行、OO科技、臺灣銀行"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="accountCategory" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                會計／費用項目 *
+              </label>
+              <select
+                id="accountCategory"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="文具用品">文具用品</option>
+                <option value="交通旅費">交通旅費</option>
+                <option value="郵電費">郵電費</option>
+                <option value="進貨／銷貨">進貨／銷貨</option>
+                <option value="銀行利息">銀行利息</option>
+                <option value="水電瓦斯">水電瓦斯</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="recordStatus" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                處理狀態 *
+              </label>
+              <select
+                id="recordStatus"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="待處理">待處理（未付／未收）</option>
+                <option value="已沖銷">已沖銷（已付清／已收清）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="paymentMethod" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                收支／帳戶方式（含支票、甲存）
+              </label>
+              <select
+                id="paymentMethod"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="匯款">匯款</option>
+                <option value="現金">現金</option>
+                <option value="支票">支票</option>
+                <option value="甲存（支票存款）">甲存（支票存款）</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="invoiceNo" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                發票／單據號碼
+              </label>
+              <input
+                id="invoiceNo"
+                type="text"
+                placeholder="例如：AB-12345678 或 傳票號"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div id="checkFieldsBox" class="rounded-2xl bg-indigo-50/70 border border-indigo-200/80 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-indigo-900">
+                支票與甲存追蹤資訊（開支票或走甲存時填寫）
+              </span>
+              <span class="text-[11px] text-indigo-700">方便對帳甲存餘額與兌現日</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="checkNumber" class="block text-xs font-medium text-indigo-950 mb-1">
+                  支票號碼
+                </label>
+                <input
+                  id="checkNumber"
+                  type="text"
+                  placeholder="例如：CA9876543"
+                  class="w-full rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="checkDueDate" class="block text-xs font-medium text-indigo-950 mb-1">
+                  票載到期日
+                </label>
+                <input
+                  id="checkDueDate"
+                  type="date"
+                  class="w-full rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="checkStatus" class="block text-xs font-medium text-indigo-950 mb-1">
+                  支票狀態
+                </label>
+                <select
+                  id="checkStatus"
+                  class="w-full rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+                >
+                  <option value="不適用">非支票／不適用</option>
+                  <option value="已開立未兌現">已開立未兌現</option>
+                  <option value="已兌現">已兌現</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+            <div class="sm:col-span-8">
+              <label for="recordNote" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                備註說明
+              </label>
+              <input
+                id="recordNote"
+                type="text"
+                placeholder="例如：12月利息扣款、貨款分期第一期等"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div class="sm:col-span-4 pt-2 sm:pt-5">
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer select-none">
+                <input
+                  id="includeInSettlement"
+                  type="checkbox"
+                  checked
+                  class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                />
+                <span class="text-xs font-semibold text-slate-800">列入本次核對／結算</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="pt-2 flex items-center justify-end gap-3">
+            <button
+              id="resetFormBtn"
+              type="button"
+              class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+            >
+              清空欄位
+            </button>
+            <button
+              id="submitRecordBtn"
+              type="submit"
+              class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-indigo-700 active:scale-[0.99] transition cursor-pointer"
+            >
+              加入帳務清單
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">
+              本次報帳結算預覽
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              送出或對帳前再看一眼「列入本次核對」的應付與應收明細
+            </p>
+          </div>
+          <span id="settlementCountBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 tabular-nums">
+            已勾選 0 筆
+          </span>
+        </div>
+
+        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-2.5 tabular-nums">
+          <div class="flex items-center justify-between text-xs sm:text-sm">
+            <span class="text-slate-600">本次勾選「應付 AP」小計：</span>
+            <span id="previewApAmount" class="font-bold text-rose-600">$0</span>
+          </div>
+          <div class="flex items-center justify-between text-xs sm:text-sm">
+            <span class="text-slate-600">本次勾選「應收 AR」小計：</span>
+            <span id="previewArAmount" class="font-bold text-emerald-700">$0</span>
+          </div>
+          <div class="pt-2.5 border-t border-slate-200 flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-bold text-slate-800">應收減應付淨額（AR - AP）：</span>
+            <span id="previewNetAmount" class="text-lg sm:text-xl font-extrabold text-slate-900">$0</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs font-semibold text-slate-600 mb-2">已列入本次核對的項目：</div>
+          <div id="settlementPreviewList" class="max-h-64 overflow-y-auto space-y-2 pr-1"></div>
+        </div>
+
+        <button
+          id="confirmSettlementBtn"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 active:scale-[0.99] transition cursor-pointer"
+        >
+          標記本次勾選項目為「已沖銷」並核對完成
+        </button>
+      </div>
+    </section>
+
+    <!-- 三、應付 AP ＆ 應收 AR 帳務明細清單 -->
+    <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">
+            應付／應收帳務明細清單
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            可直接點選狀態切換「待處理／已沖銷」、勾選是否列入本次核對，或編輯／刪除紀錄
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select
+            id="filterType"
+            class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
+          >
+            <option value="ALL">全部帳別（AP + AR）</option>
+            <option value="AP">只看應付帳款（AP）</option>
+            <option value="AR">只看應收帳款（AR）</option>
+          </select>
+
+          <select
+            id="filterStatus"
+            class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
+          >
+            <option value="ALL">全部狀態</option>
+            <option value="待處理">只看待處理</option>
+            <option value="已沖銷">只看已沖銷</option>
+          </select>
+
+          <select
+            id="filterCategory"
+            class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
+          >
+            <option value="ALL">全部項目</option>
+            <option value="文具用品">文具用品</option>
+            <option value="交通旅費">交通旅費</option>
+            <option value="郵電費">郵電費</option>
+            <option value="進貨／銷貨">進貨／銷貨</option>
+            <option value="銀行利息">銀行利息</option>
+            <option value="水電瓦斯">水電瓦斯</option>
+            <option value="其他">其他</option>
+          </select>
+
+          <input
+            id="searchKeyword"
+            type="text"
+            placeholder="搜尋對象、項目、支票號或發票..."
+            class="rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 w-full sm:w-52 focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 bg-slate-50/70">
+              <th class="py-3 px-3 rounded-tl-xl">核對</th>
+              <th class="py-3 px-3">日期</th>
+              <th class="py-3 px-3">帳別</th>
+              <th class="py-3 px-3">對象名稱</th>
+              <th class="py-3 px-3">項目／方式</th>
+              <th class="py-3 px-3">支票／單據</th>
+              <th class="py-3 px-3 text-right">金額</th>
+              <th class="py-3 px-3">狀態</th>
+              <th class="py-3 px-3 text-right rounded-tr-xl">操作</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 四、零用金獨立紀錄區塊 -->
+    <section class="bg-white rounded-2xl p-5 sm:p-6 border border-sky-200/90 shadow-xs space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">
+              零用金獨立紀錄（扣除／撥補）
+            </h2>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+              獨立於應付 AP／應收 AR
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">
+            花費（扣除）會直接從「原本填入的餘額」扣掉，撥補會加回來；若要直接設定原本餘額，可點選上方卡片「直接改餘額」免填項目。
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <form id="pettyCashForm" class="lg:col-span-5 rounded-2xl bg-sky-50/50 border border-sky-200/70 p-4 space-y-3.5">
+          <div class="text-sm font-bold text-sky-950">登記一筆零用金扣除或撥補</div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="pettyEntryType" class="block text-xs font-semibold text-slate-700 mb-1">
+                動作類型 *
+              </label>
+              <select
+                id="pettyEntryType"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:border-sky-500 focus:outline-none"
+              >
+                <option value="DEDUCT">零用金扣除（支出・扣餘額）</option>
+                <option value="REPLENISH">零用金撥補（補錢・加餘額）</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="pettyEntryDate" class="block text-xs font-semibold text-slate-700 mb-1">
+                日期 *
+              </label>
+              <input
+                id="pettyEntryDate"
+                type="date"
+                required
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-sky-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="pettyEntryItem" class="block text-xs font-semibold text-slate-700 mb-1">
+                項目／用途（扣除或撥補必填）*
+              </label>
+              <input
+                id="pettyEntryItem"
+                type="text"
+                required
+                placeholder="例如：寄掛號郵票、茶水、零用金撥補"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-sky-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="pettyEntryAmount" class="block text-xs font-semibold text-slate-700 mb-1">
+                金額（元）*
+              </label>
+              <input
+                id="pettyEntryAmount"
+                type="number"
+                min="1"
+                step="1"
+                required
+                placeholder="例如：200"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 tabular-nums focus:border-sky-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="pettyEntryNote" class="block text-xs font-semibold text-slate-700 mb-1">
+              單據／備註
+            </label>
+            <input
+              id="pettyEntryNote"
+              type="text"
+              placeholder="選填：例如收據編號或經手人"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-sky-500 focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-2.5 px-4 rounded-xl bg-sky-600 text-white text-xs sm:text-sm font-semibold hover:bg-sky-700 active:scale-[0.99] transition cursor-pointer"
+          >
+            儲存零用金紀錄並更新餘額
+          </button>
+        </form>
+
+        <div class="lg:col-span-7 overflow-x-auto">
+          <table class="min-w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 bg-slate-50/70">
+                <th class="py-2.5 px-3 rounded-tl-xl">日期</th>
+                <th class="py-2.5 px-3">類型</th>
+                <th class="py-2.5 px-3">項目／用途</th>
+                <th class="py-2.5 px-3">備註</th>
+                <th class="py-2.5 px-3 text-right">金額</th>
+                <th class="py-2.5 px-3 text-right rounded-tr-xl">刪除</th>
+              </tr>
+            </thead>
+            <tbody id="pettyCashTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-4 px-4 sm:px-6 text-center text-xs text-slate-500">
+    GitHub Pages 網頁版（支援會員登入、QR Code 掃碼登入、本機暫存、CSV 匯出與 Google 試算表串接）。
+  </footer>
+
+  <script>
+    function getTodayISO() {
+      const now = new Date();
+      const offsetMs = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
+    }
+
+    function formatCurrency(val) {
+      const num = Number(val || 0);
+      const sign = num < 0 ? '-' : '';
+      return `${sign}$${Math.abs(Math.round(num)).toLocaleString('zh-Hant-TW')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(message, type = 'success') {
+      const banner = document.getElementById('toastBanner');
+      const icon = document.getElementById('toastIcon');
+      const msg = document.getElementById('toastMessage');
+      if (!banner || !icon || !msg) return;
+
+      msg.textContent = message;
+      icon.className = `w-2.5 h-2.5 rounded-full shrink-0 ${
+        type === 'warn' ? 'bg-amber-400' : type === 'error' ? 'bg-rose-400' : 'bg-emerald-400'
+      }`;
+      banner.classList.remove('hidden');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2800);
+    }
+
+    function createSeedData(profileId) {
+      const today = getTodayISO();
+      if (profileId === 'kevin') {
+        return {
+          records: [
+            {
+              id: 'rec-k-1',
+              date: today,
+              type: 'AP',
+              counterparty: '中區商業銀行',
+              category: '銀行利息',
+              amount: 1450,
+              status: '待處理',
+              paymentMethod: '甲存（支票存款）',
+              invoiceNo: 'INT-202612',
+              checkNumber: '',
+              checkDueDate: '',
+              checkStatus: '不適用',
+              note: '甲存授信利息扣款通知',
+              includeInSettlement: true
+            },
+            {
+              id: 'rec-k-2',
+              date: today,
+              type: 'AR',
+              counterparty: '大安精密工業',
+              category: '進貨／銷貨',
+              amount: 28000,
+              status: '待處理',
+              paymentMethod: '匯款',
+              invoiceNo: 'INV-88201144',
+              checkNumber: '',
+              checkDueDate: '',
+              checkStatus: '不適用',
+              note: '11月零件出貨款',
+              includeInSettlement: true
+            }
+          ],
+          pettyCashBaseAmount: 5000,
+          pettyCashBalance: 4650,
+          pettyCashLastOpText: '',
+          pettyCashEntries: [
+            {
+              id: 'pc-k-1',
+              date: today,
+              entryType: 'DEDUCT',
+              item: '快遞寄送合約',
+              amount: 350,
+              note: '宅配單 #5512'
+            }
+          ]
+        };
+      }
+
+      return {
+        records: [
+          {
+            id: 'rec-1',
+            date: today,
+            type: 'AP',
+            counterparty: '明光文具批發',
+            category: '文具用品',
+            amount: 3200,
+            status: '待處理',
+            paymentMethod: '支票',
+            invoiceNo: 'WX-99887766',
+            checkNumber: 'CA1029384',
+            checkDueDate: today,
+            checkStatus: '已開立未兌現',
+            note: '開立支票付款，尚未兌現',
+            includeInSettlement: true
+          },
+          {
+            id: 'rec-2',
+            date: today,
+            type: 'AP',
+            counterparty: '彰化銀行甲存戶',
+            category: '銀行利息',
+            amount: 820,
+            status: '已沖銷',
+            paymentMethod: '甲存（支票存款）',
+            invoiceNo: 'BK-20261208',
+            checkNumber: '',
+            checkDueDate: '',
+            checkStatus: '不適用',
+            note: '甲存利息支出',
+            includeInSettlement: true
+          },
+          {
+            id: 'rec-3',
+            date: today,
+            type: 'AR',
+            counterparty: '好望角貿易公司',
+            category: '進貨／銷貨',
+            amount: 16500,
+            status: '待處理',
+            paymentMethod: '匯款',
+            invoiceNo: 'YU-11223344',
+            checkNumber: '',
+            checkDueDate: '',
+            checkStatus: '不適用',
+            note: '本月銷貨應收款項',
+            includeInSettlement: true
+          }
+        ],
+        pettyCashBaseAmount: 800,
+        pettyCashBalance: 600,
+        pettyCashLastOpText: '',
+        pettyCashEntries: [
+          {
+            id: 'pc-1',
+            date: today,
+            entryType: 'DEDUCT',
+            item: '郵局掛號郵資',
+            amount: 200,
+            note: '寄發票據'
+          }
+        ]
+      };
+    }
+
+    let activeProfile = 'xiaoya';
+    let currentMember = null;
+    let memberAccounts = [];
+    let qrScannerInstance = null;
+    let qrScannerActive = false;
+    let currentGeneratedQrPayload = '';
+    let records = [];
+    let pettyCashBaseAmount = 800;
+    let pettyCashBalance = 600;
+    let pettyCashLastOpText = '';
+    let pettyCashEntries = [];
+    let cloudAppId = 'default-app-id';
+    let cloudDb = null;
+    let cloudUserId = null;
+    let cloudReady = false;
+    let sheetWebhookUrl = '';
+
+    const dom = {
+      currentMemberNameLabel: document.getElementById('currentMemberNameLabel'),
+      currentMemberIdLabel: document.getElementById('currentMemberIdLabel'),
+      openAuthModalBtn: document.getElementById('openAuthModalBtn'),
+      openMemberQrBtn: document.getElementById('openMemberQrBtn'),
+      logoutMemberBtn: document.getElementById('logoutMemberBtn'),
+      authModal: document.getElementById('authModal'),
+      closeAuthModalBtn: document.getElementById('closeAuthModalBtn'),
+      tabAccountLoginBtn: document.getElementById('tabAccountLoginBtn'),
+      tabRegisterMemberBtn: document.getElementById('tabRegisterMemberBtn'),
+      tabQrScanLoginBtn: document.getElementById('tabQrScanLoginBtn'),
+      panelAccountLogin: document.getElementById('panelAccountLogin'),
+      panelRegisterMember: document.getElementById('panelRegisterMember'),
+      panelQrScanLogin: document.getElementById('panelQrScanLogin'),
+      memberLoginForm: document.getElementById('memberLoginForm'),
+      loginMemberIdInput: document.getElementById('loginMemberIdInput'),
+      loginMemberPassInput: document.getElementById('loginMemberPassInput'),
+      quickMemberList: document.getElementById('quickMemberList'),
+      memberRegisterForm: document.getElementById('memberRegisterForm'),
+      regMemberNameInput: document.getElementById('regMemberNameInput'),
+      regMemberIdInput: document.getElementById('regMemberIdInput'),
+      regMemberPassInput: document.getElementById('regMemberPassInput'),
+      startQrCameraBtn: document.getElementById('startQrCameraBtn'),
+      stopQrCameraBtn: document.getElementById('stopQrCameraBtn'),
+      qrReaderBox: document.getElementById('qrReaderBox'),
+      qrPayloadManualInput: document.getElementById('qrPayloadManualInput'),
+      verifyQrPayloadBtn: document.getElementById('verifyQrPayloadBtn'),
+      qrTargetMemberSelect: document.getElementById('qrTargetMemberSelect'),
+      qrCodeCanvasContainer: document.getElementById('qrCodeCanvasContainer'),
+      qrTokenPreviewText: document.getElementById('qrTokenPreviewText'),
+      copyQrTokenBtn: document.getElementById('copyQrTokenBtn'),
+      refreshQrTokenBtn: document.getElementById('refreshQrTokenBtn'),
+      cloudSyncBadge: document.getElementById('cloudSyncBadge'),
+      syncCloudNowBtn: document.getElementById('syncCloudNowBtn'),
+      exportSheetCsvBtn: document.getElementById('exportSheetCsvBtn'),
+      toggleSheetWebhookBtn: document.getElementById('toggleSheetWebhookBtn'),
+      sheetWebhookPanel: document.getElementById('sheetWebhookPanel'),
+      sheetWebhookStatus: document.getElementById('sheetWebhookStatus'),
+      sheetWebhookUrlInput: document.getElementById('sheetWebhookUrlInput'),
+      saveSheetWebhookBtn: document.getElementById('saveSheetWebhookBtn'),
+      pushSheetNowBtn: document.getElementById('pushSheetNowBtn'),
+      resetDemoBtn: document.getElementById('resetDemoBtn'),
+      apCountBadge: document.getElementById('apCountBadge'),
+      apTotalAmount: document.getElementById('apTotalAmount'),
+      apPendingAmount: document.getElementById('apPendingAmount'),
+      arCountBadge: document.getElementById('arCountBadge'),
+      arTotalAmount: document.getElementById('arTotalAmount'),
+      arPendingAmount: document.getElementById('arPendingAmount'),
+      unpresentedCheckCount: document.getElementById('unpresentedCheckCount'),
+      unpresentedCheckAmount: document.getElementById('unpresentedCheckAmount'),
+      bankInterestTotal: document.getElementById('bankInterestTotal'),
+      pettyCashRemainingAmount: document.getElementById('pettyCashRemainingAmount'),
+      pettyCashLowBadge: document.getElementById('pettyCashLowBadge'),
+      pettyCashDeductedText: document.getElementById('pettyCashDeductedText'),
+      pettyCashReplenishedText: document.getElementById('pettyCashReplenishedText'),
+      pettyCashCalcFormulaText: document.getElementById('pettyCashCalcFormulaText'),
+      togglePettyEditBtn: document.getElementById('togglePettyEditBtn'),
+      pettyCashEditBox: document.getElementById('pettyCashEditBox'),
+      pettyCashBalanceInput: document.getElementById('pettyCashBalanceInput'),
+      savePettyBalanceBtn: document.getElementById('savePettyBalanceBtn'),
+      ledgerForm: document.getElementById('ledgerForm'),
+      formTitle: document.getElementById('formTitle'),
+      cancelEditBtn: document.getElementById('cancelEditBtn'),
+      resetFormBtn: document.getElementById('resetFormBtn'),
+      submitRecordBtn: document.getElementById('submitRecordBtn'),
+      editingRecordId: document.getElementById('editingRecordId'),
+      ledgerType: document.getElementById('ledgerType'),
+      recordDate: document.getElementById('recordDate'),
+      recordAmount: document.getElementById('recordAmount'),
+      counterpartyInput: document.getElementById('counterpartyInput'),
+      accountCategory: document.getElementById('accountCategory'),
+      recordStatus: document.getElementById('recordStatus'),
+      paymentMethod: document.getElementById('paymentMethod'),
+      invoiceNo: document.getElementById('invoiceNo'),
+      checkFieldsBox: document.getElementById('checkFieldsBox'),
+      checkNumber: document.getElementById('checkNumber'),
+      checkDueDate: document.getElementById('checkDueDate'),
+      checkStatus: document.getElementById('checkStatus'),
+      recordNote: document.getElementById('recordNote'),
+      includeInSettlement: document.getElementById('includeInSettlement'),
+      settlementCountBadge: document.getElementById('settlementCountBadge'),
+      previewApAmount: document.getElementById('previewApAmount'),
+      previewArAmount: document.getElementById('previewArAmount'),
+      previewNetAmount: document.getElementById('previewNetAmount'),
+      settlementPreviewList: document.getElementById('settlementPreviewList'),
+      confirmSettlementBtn: document.getElementById('confirmSettlementBtn'),
+      filterType: document.getElementById('filterType'),
+      filterStatus: document.getElementById('filterStatus'),
+      filterCategory: document.getElementById('filterCategory'),
+      searchKeyword: document.getElementById('searchKeyword'),
+      ledgerTableBody: document.getElementById('ledgerTableBody'),
+      pettyCashForm: document.getElementById('pettyCashForm'),
+      pettyEntryType: document.getElementById('pettyEntryType'),
+      pettyEntryDate: document.getElementById('pettyEntryDate'),
+      pettyEntryItem: document.getElementById('pettyEntryItem'),
+      pettyEntryAmount: document.getElementById('pettyEntryAmount'),
+      pettyEntryNote: document.getElementById('pettyEntryNote'),
+      pettyCashTableBody: document.getElementById('pettyCashTableBody')
+    };
+
+    function initMemberAccounts() {
+      const defaultMembers = [
+        {
+          id: 'xiaoya',
+          name: '小雅（實習會計）',
+          password: '1234',
+          role: '會計人員',
+          qrToken: 'APAR-QR-XIAOYA-2026'
+        },
+        {
+          id: 'kevin',
+          name: '阿凱（總務／出納）',
+          password: '1234',
+          role: '總務出納',
+          qrToken: 'APAR-QR-KEVIN-2026'
+        }
+      ];
+
+      try {
+        const raw = localStorage.getItem('ap_ar_helper_members_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          memberAccounts = Array.isArray(parsed) && parsed.length > 0 ? parsed : defaultMembers;
+        } else {
+          memberAccounts = defaultMembers;
+          localStorage.setItem('ap_ar_helper_members_v1', JSON.stringify(memberAccounts));
+        }
+      } catch (_) {
+        memberAccounts = defaultMembers;
+      }
+
+      try {
+        const savedSessionId = localStorage.getItem('ap_ar_helper_session_member_v1');
+        const found = memberAccounts.find((m) => m.id === savedSessionId) || memberAccounts[0];
+        currentMember = found;
+        activeProfile = found.id;
+      } catch (_) {
+        currentMember = memberAccounts[0];
+        activeProfile = currentMember.id;
+      }
+
+      syncMemberHeaderAndOptions();
+    }
+
+    function persistMemberAccounts() {
+      try {
+        localStorage.setItem('ap_ar_helper_members_v1', JSON.stringify(memberAccounts));
+      } catch (_) {}
+    }
+
+    function syncMemberHeaderAndOptions() {
+      if (dom.currentMemberNameLabel) {
+        dom.currentMemberNameLabel.textContent = currentMember ? currentMember.name : '訪客模式';
+      }
+      if (dom.currentMemberIdLabel) {
+        dom.currentMemberIdLabel.textContent = currentMember ? `(${currentMember.id})` : '';
+      }
+      if (dom.logoutMemberBtn) {
+        dom.logoutMemberBtn.classList.toggle('hidden', !currentMember);
+      }
+
+      if (dom.qrTargetMemberSelect) {
+        dom.qrTargetMemberSelect.innerHTML = memberAccounts
+          .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}（${escapeHtml(m.id)}）</option>`)
+          .join('');
+        dom.qrTargetMemberSelect.value = currentMember ? currentMember.id : activeProfile;
+      }
+
+      if (dom.quickMemberList) {
+        dom.quickMemberList.innerHTML = memberAccounts
+          .map(
+            (m) => `
+            <button
+              type="button"
+              onclick="quickLoginMember('${escapeHtml(m.id)}')"
+              class="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/50 text-left transition cursor-pointer"
+            >
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(m.name)}</div>
+                <div class="text-[11px] text-slate-500">帳號：${escapeHtml(m.id)} · 密碼：${escapeHtml(m.password)}</div>
+              </div>
+              <span class="text-xs font-semibold text-indigo-600 shrink-0">登入</span>
+            </button>
+          `
+          )
+          .join('');
+      }
+    }
+
+    function switchAuthTab(tabName) {
+      const isLogin = tabName === 'login';
+      const isRegister = tabName === 'register';
+      const isQr = tabName === 'qr';
+
+      dom.panelAccountLogin.classList.toggle('hidden', !isLogin);
+      dom.panelRegisterMember.classList.toggle('hidden', !isRegister);
+      dom.panelQrScanLogin.classList.toggle('hidden', !isQr);
+
+      dom.tabAccountLoginBtn.className = isLogin
+        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white cursor-pointer'
+        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+
+      dom.tabRegisterMemberBtn.className = isRegister
+        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white cursor-pointer'
+        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+
+      dom.tabQrScanLoginBtn.className = isQr
+        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-violet-600 text-white cursor-pointer'
+        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-violet-50 text-violet-700 hover:bg-violet-100 cursor-pointer';
+
+      if (!isQr) {
+        stopQrCameraScanner();
+      } else {
+        renderGeneratedMemberQr();
+      }
+    }
+
+    function completeMemberLogin(member, loginMethodText = '會員帳號') {
+      currentMember = member;
+      activeProfile = member.id;
+      try {
+        localStorage.setItem('ap_ar_helper_session_member_v1', member.id);
+      } catch (_) {}
+
+      stopQrCameraScanner();
+      dom.authModal.classList.add('hidden');
+      syncMemberHeaderAndOptions();
+      loadProfileRecords(member.id, false);
+      showToast(`已透過「${loginMethodText}」登入：${member.name}`);
+    }
+
+    function quickLoginMember(memberId) {
+      const found = memberAccounts.find((m) => m.id === memberId);
+      if (!found) return;
+      completeMemberLogin(found, '快速會員切換');
+    }
+
+    function renderGeneratedMemberQr(forceNewToken = false) {
+      if (!dom.qrCodeCanvasContainer) return;
+      const targetId = dom.qrTargetMemberSelect?.value || activeProfile;
+      const member = memberAccounts.find((m) => m.id === targetId) || memberAccounts[0];
+      if (!member) return;
+
+      if (forceNewToken || !member.qrToken) {
+        member.qrToken = `APAR-QR-${member.id.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
+        persistMemberAccounts();
+      }
+
+      const payloadObj = {
+        app: 'ap_ar_helper',
+        memberId: member.id,
+        qrToken: member.qrToken,
+        issuedAt: new Date().toISOString()
+      };
+      currentGeneratedQrPayload = JSON.stringify(payloadObj);
+
+      if (dom.qrTokenPreviewText) {
+        dom.qrTokenPreviewText.textContent = member.qrToken;
+      }
+
+      dom.qrCodeCanvasContainer.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        try {
+          new QRCode(dom.qrCodeCanvasContainer, {
+            text: currentGeneratedQrPayload,
+            width: 148,
+            height: 148,
+            colorDark: '#0f172a',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } catch (_) {
+          dom.qrCodeCanvasContainer.innerHTML = `<div class="text-xs font-mono text-slate-700 break-all">${escapeHtml(member.qrToken)}</div>`;
+        }
+      } else {
+        dom.qrCodeCanvasContainer.innerHTML = `<div class="text-xs font-mono text-slate-700 break-all">${escapeHtml(member.qrToken)}</div>`;
+      }
+    }
+
+    function handleScannedQrCode(rawText) {
+      const cleaned = String(rawText || '').trim();
+      if (!cleaned) {
+        showToast('請先掃描 QR Code 或輸入 QR 登入碼', 'warn');
+        return;
+      }
+
+      let matchedMember = null;
+      try {
+        const parsed = JSON.parse(cleaned);
+        if (parsed && (parsed.memberId || parsed.qrToken)) {
+          matchedMember = memberAccounts.find(
+            (m) =>
+              (parsed.qrToken && m.qrToken === parsed.qrToken) ||
+              (parsed.memberId && m.id.toLowerCase() === String(parsed.memberId).toLowerCase())
+          );
+        }
+      } catch (_) {}
+
+      if (!matchedMember) {
+        matchedMember = memberAccounts.find(
+          (m) =>
+            m.qrToken.toLowerCase() === cleaned.toLowerCase() ||
+            m.id.toLowerCase() === cleaned.toLowerCase()
+        );
+      }
+
+      if (matchedMember) {
+        completeMemberLogin(matchedMember, 'QR Code 掃碼');
+      } else {
+        showToast('找不到對應的 QR 登入碼或會員帳號，請確認後再試', 'error');
+      }
+    }
+
+    async function startQrCameraScanner() {
+      if (typeof Html5Qrcode === 'undefined') {
+        showToast('目前環境未載入掃描元件，請直接在下方輸入 QR 登入碼登入', 'warn');
+        return;
+      }
+      if (qrScannerActive) return;
+
+      try {
+        dom.qrReaderBox.innerHTML = '<div id="qrHtml5Reader" class="w-full"></div>';
+        qrScannerInstance = new Html5Qrcode('qrHtml5Reader');
+        await qrScannerInstance.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 160, height: 160 } },
+          (decodedText) => {
+            handleScannedQrCode(decodedText);
+          },
+          () => {}
+        );
+        qrScannerActive = true;
+        dom.startQrCameraBtn.classList.add('hidden');
+        dom.stopQrCameraBtn.classList.remove('hidden');
+      } catch (_) {
+        qrScannerActive = false;
+        dom.qrReaderBox.innerHTML =
+          '無法開啟相機（請確認已使用 HTTPS 網址並允許相機權限），可直接輸入下方 QR 登入碼登入。';
+        showToast('無法開啟相機，已改為支援手動輸入 QR 登入碼', 'warn');
+      }
+    }
+
+    async function stopQrCameraScanner() {
+      if (qrScannerInstance && qrScannerActive) {
+        try {
+          await qrScannerInstance.stop();
+          await qrScannerInstance.clear();
+        } catch (_) {}
+      }
+      qrScannerActive = false;
+      qrScannerInstance = null;
+      if (dom.startQrCameraBtn) dom.startQrCameraBtn.classList.remove('hidden');
+      if (dom.stopQrCameraBtn) dom.stopQrCameraBtn.classList.add('hidden');
+    }
+
+    function bindEvents() {
+      if (dom.openAuthModalBtn) {
+        dom.openAuthModalBtn.addEventListener('click', () => {
+          dom.authModal.classList.remove('hidden');
+          switchAuthTab('login');
+        });
+      }
+
+      if (dom.openMemberQrBtn) {
+        dom.openMemberQrBtn.addEventListener('click', () => {
+          dom.authModal.classList.remove('hidden');
+          switchAuthTab('qr');
+        });
+      }
+
+      if (dom.closeAuthModalBtn) {
+        dom.closeAuthModalBtn.addEventListener('click', () => {
+          stopQrCameraScanner();
+          dom.authModal.classList.add('hidden');
+        });
+      }
+
+      if (dom.tabAccountLoginBtn) {
+        dom.tabAccountLoginBtn.addEventListener('click', () => switchAuthTab('login'));
+      }
+      if (dom.tabRegisterMemberBtn) {
+        dom.tabRegisterMemberBtn.addEventListener('click', () => switchAuthTab('register'));
+      }
+      if (dom.tabQrScanLoginBtn) {
+        dom.tabQrScanLoginBtn.addEventListener('click', () => switchAuthTab('qr'));
+      }
+
+      if (dom.memberLoginForm) {
+        dom.memberLoginForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inputId = dom.loginMemberIdInput.value.trim().toLowerCase();
+          const inputPass = dom.loginMemberPassInput.value;
+
+          const matched = memberAccounts.find(
+            (m) => m.id.toLowerCase() === inputId && m.password === inputPass
+          );
+
+          if (!matched) {
+            showToast('會員帳號或密碼不正確，可點下方快速會員測試', 'error');
+            return;
+          }
+
+          dom.loginMemberPassInput.value = '';
+          completeMemberLogin(matched, '會員帳號密碼');
+        });
+      }
+
+      if (dom.memberRegisterForm) {
+        dom.memberRegisterForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameVal = dom.regMemberNameInput.value.trim();
+          const idVal = dom.regMemberIdInput.value.trim().toLowerCase().replace(/\s+/g, '_');
+          const passVal = dom.regMemberPassInput.value;
+
+          if (!nameVal || !idVal || passVal.length < 4) {
+            showToast('請填寫完整會員姓名、帳號與至少 4 碼密碼', 'warn');
+            return;
+          }
+
+          if (memberAccounts.some((m) => m.id.toLowerCase() === idVal)) {
+            showToast('此會員帳號已存在，請換一個帳號名稱', 'warn');
+            return;
+          }
+
+          const newMember = {
+            id: idVal,
+            name: nameVal,
+            password: passVal,
+            role: '帳務成員',
+            qrToken: `APAR-QR-${idVal.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`
+          };
+
+          memberAccounts.push(newMember);
+          persistMemberAccounts();
+          dom.regMemberNameInput.value = '';
+          dom.regMemberIdInput.value = '';
+          dom.regMemberPassInput.value = '';
+          completeMemberLogin(newMember, '新會員註冊');
+        });
+      }
+
+      if (dom.logoutMemberBtn) {
+        dom.logoutMemberBtn.addEventListener('click', () => {
+          currentMember = null;
+          try {
+            localStorage.removeItem('ap_ar_helper_session_member_v1');
+          } catch (_) {}
+          syncMemberHeaderAndOptions();
+          showToast('已登出會員帳號，可隨時重新登入或使用 QR 掃碼登入', 'warn');
+          dom.authModal.classList.remove('hidden');
+          switchAuthTab('login');
+        });
+      }
+
+      if (dom.startQrCameraBtn) {
+        dom.startQrCameraBtn.addEventListener('click', startQrCameraScanner);
+      }
+      if (dom.stopQrCameraBtn) {
+        dom.stopQrCameraBtn.addEventListener('click', stopQrCameraScanner);
+      }
+      if (dom.verifyQrPayloadBtn) {
+        dom.verifyQrPayloadBtn.addEventListener('click', () => {
+          handleScannedQrCode(dom.qrPayloadManualInput?.value || '');
+        });
+      }
+      if (dom.qrTargetMemberSelect) {
+        dom.qrTargetMemberSelect.addEventListener('change', () => renderGeneratedMemberQr(false));
+      }
+      if (dom.refreshQrTokenBtn) {
+        dom.refreshQrTokenBtn.addEventListener('click', () => {
+          renderGeneratedMemberQr(true);
+          showToast('已重新產生新的 QR 登入碼');
+        });
+      }
+      if (dom.copyQrTokenBtn) {
+        dom.copyQrTokenBtn.addEventListener('click', () => {
+          const codeText = dom.qrTokenPreviewText?.textContent || '';
+          if (!codeText) return;
+          const tempInput = document.createElement('input');
+          tempInput.value = codeText;
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          document.execCommand('copy');
+          document.body.removeChild(tempInput);
+          showToast(`已複製 QR 登入碼：${codeText}`);
+        });
+      }
+
+      if (dom.syncCloudNowBtn) {
+        dom.syncCloudNowBtn.addEventListener('click', () => {
+          pushPayloadToCloud(
+            {
+              records,
+              pettyCashBaseAmount,
+              pettyCashBalance,
+              pettyCashLastOpText,
+              pettyCashEntries
+            },
+            true
+          );
+        });
+      }
+
+      if (dom.exportSheetCsvBtn) {
+        dom.exportSheetCsvBtn.addEventListener('click', exportLedgerToSheetCsv);
+      }
+
+      if (dom.toggleSheetWebhookBtn && dom.sheetWebhookPanel) {
+        dom.toggleSheetWebhookBtn.addEventListener('click', () => {
+          dom.sheetWebhookPanel.classList.toggle('hidden');
+        });
+      }
+
+      if (dom.saveSheetWebhookBtn) {
+        dom.saveSheetWebhookBtn.addEventListener('click', () => {
+          const val = (dom.sheetWebhookUrlInput?.value || '').trim();
+          sheetWebhookUrl = val;
+          try {
+            localStorage.setItem(`ap_ar_sheet_webhook_${activeProfile}`, val);
+          } catch (_) {}
+          loadSheetWebhookSettings();
+          showToast(val ? '已儲存該帳號的 Google 試算表同步網址' : '已清除試算表同步網址');
+        });
+      }
+
+      if (dom.pushSheetNowBtn) {
+        dom.pushSheetNowBtn.addEventListener('click', pushToGoogleSheetWebhook);
+      }
+
+      dom.resetDemoBtn.addEventListener('click', () => {
+        loadProfileRecords(activeProfile, true);
+        showToast('已還原目前帳號的本機示範資料');
+      });
+
+      dom.paymentMethod.addEventListener('change', syncCheckFieldsState);
+      dom.cancelEditBtn.addEventListener('click', resetLedgerForm);
+      dom.resetFormBtn.addEventListener('click', resetLedgerForm);
+
+      dom.ledgerForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const amountVal = Number(dom.recordAmount.value);
+        const counterpartyVal = dom.counterpartyInput.value.trim();
+
+        if (!counterpartyVal || !Number.isFinite(amountVal) || amountVal <= 0) {
+          showToast('請填寫有效的對象名稱與大於 0 的金額', 'warn');
+          return;
+        }
+
+        const recordPayload = {
+          id: dom.editingRecordId.value || `rec-${Date.now()}`,
+          date: dom.recordDate.value || getTodayISO(),
+          type: dom.ledgerType.value,
+          counterparty: counterpartyVal,
+          category: dom.accountCategory.value,
+          amount: Math.round(amountVal),
+          status: dom.recordStatus.value,
+          paymentMethod: dom.paymentMethod.value,
+          invoiceNo: dom.invoiceNo.value.trim(),
+          checkNumber: dom.checkNumber.value.trim(),
+          checkDueDate: dom.checkDueDate.value,
+          checkStatus: dom.checkStatus.value,
+          note: dom.recordNote.value.trim(),
+          includeInSettlement: Boolean(dom.includeInSettlement.checked)
+        };
+
+        const existingIndex = records.findIndex((r) => r.id === recordPayload.id);
+        if (existingIndex >= 0) {
+          records[existingIndex] = recordPayload;
+          showToast('已更新該筆應付／應收帳務紀錄');
+        } else {
+          records.unshift(recordPayload);
+          showToast('已新增應付／應收帳務紀錄');
+        }
+
+        saveProfileRecords();
+        resetLedgerForm();
+        renderAll();
+      });
+
+      dom.confirmSettlementBtn.addEventListener('click', () => {
+        const selected = records.filter((r) => Boolean(r.includeInSettlement));
+        if (selected.length === 0) {
+          showToast('目前沒有勾選任何列入本次核對的項目', 'warn');
+          return;
+        }
+        selected.forEach((r) => {
+          r.status = '已沖銷';
+        });
+        saveProfileRecords();
+        renderAll();
+        showToast(`已完成本次核對，共 ${selected.length} 筆標記為「已沖銷」`);
+      });
+
+      dom.filterType.addEventListener('change', renderLedgerTable);
+      dom.filterStatus.addEventListener('change', renderLedgerTable);
+      dom.filterCategory.addEventListener('change', renderLedgerTable);
+      dom.searchKeyword.addEventListener('input', renderLedgerTable);
+
+      dom.togglePettyEditBtn.addEventListener('click', () => {
+        dom.pettyCashBalanceInput.value = pettyCashBaseAmount;
+        dom.pettyCashEditBox.classList.toggle('hidden');
+        if (!dom.pettyCashEditBox.classList.contains('hidden')) {
+          dom.pettyCashBalanceInput.focus();
+        }
+      });
+
+      dom.savePettyBalanceBtn.addEventListener('click', () => {
+        const rawVal = Number(dom.pettyCashBalanceInput.value);
+        if (!Number.isFinite(rawVal)) {
+          showToast('請輸入有效的零用金餘額數字', 'warn');
+          return;
+        }
+
+        const newBase = Math.round(rawVal);
+        pettyCashBaseAmount = newBase;
+
+        const currentDeducted = pettyCashEntries
+          .filter((entry) => entry.entryType !== 'REPLENISH')
+          .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+        const currentReplenished = pettyCashEntries
+          .filter((entry) => entry.entryType === 'REPLENISH')
+          .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+
+        pettyCashBalance = Math.round(newBase - currentDeducted + currentReplenished);
+        pettyCashLastOpText = `原填 ${newBase.toLocaleString('zh-Hant-TW')} － 扣除 ${currentDeducted.toLocaleString('zh-Hant-TW')} ＋ 撥補 ${currentReplenished.toLocaleString('zh-Hant-TW')} ＝ 剩 ${pettyCashBalance.toLocaleString('zh-Hant-TW')}`;
+
+        saveProfileRecords();
+        renderAll();
+        dom.pettyCashEditBox.classList.add('hidden');
+        showToast(`已設定原填餘額 ${formatCurrency(newBase)}，扣掉花費後目前餘額為 ${formatCurrency(pettyCashBalance)}`);
+      });
+
+      dom.pettyCashForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const itemVal = dom.pettyEntryItem.value.trim();
+        const amountVal = Number(dom.pettyEntryAmount.value);
+        const entryTypeVal = dom.pettyEntryType.value;
+
+        if (!itemVal) {
+          showToast('登記零用金扣除或撥補時，請填寫項目／用途', 'warn');
+          dom.pettyEntryItem.focus();
+          return;
+        }
+        if (!Number.isFinite(amountVal) || amountVal <= 0) {
+          showToast('請輸入大於 0 的零用金金額', 'warn');
+          dom.pettyEntryAmount.focus();
+          return;
+        }
+
+        const roundedAmount = Math.round(amountVal);
+        const newEntry = {
+          id: `pc-${Date.now()}`,
+          date: dom.pettyEntryDate.value || getTodayISO(),
+          entryType: entryTypeVal,
+          item: itemVal,
+          amount: roundedAmount,
+          note: dom.pettyEntryNote.value.trim()
+        };
+
+        pettyCashEntries.unshift(newEntry);
+
+        const totalDeducted = pettyCashEntries
+          .filter((entry) => entry.entryType !== 'REPLENISH')
+          .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+        const totalReplenished = pettyCashEntries
+          .filter((entry) => entry.entryType === 'REPLENISH')
+          .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+
+        const baseAmount = Number(pettyCashBaseAmount || 0);
+        pettyCashBalance = Math.round(baseAmount - totalDeducted + totalReplenished);
+        pettyCashLastOpText = `原填 ${baseAmount.toLocaleString('zh-Hant-TW')} － 扣除 ${totalDeducted.toLocaleString('zh-Hant-TW')} ＋ 撥補 ${totalReplenished.toLocaleString('zh-Hant-TW')} ＝ 剩 ${pettyCashBalance.toLocaleString('zh-Hant-TW')}`;
+
+        saveProfileRecords();
+        renderAll();
+
+        dom.pettyEntryItem.value = '';
+        dom.pettyEntryAmount.value = '';
+        dom.pettyEntryNote.value = '';
+        dom.pettyEntryDate.value = getTodayISO();
+
+        showToast(
+          entryTypeVal === 'REPLENISH'
+            ? `已撥補 ${formatCurrency(roundedAmount)}，目前零用金餘額 ${formatCurrency(pettyCashBalance)}`
+            : `已扣除花費 ${formatCurrency(roundedAmount)}，目前零用金餘額 ${formatCurrency(pettyCashBalance)}`
+        );
+      });
+    }
+
+    function syncCheckFieldsState() {
+      if (!dom.paymentMethod || !dom.checkFieldsBox || !dom.checkStatus) return;
+      const method = dom.paymentMethod.value;
+      if (method === '支票' && dom.checkStatus.value === '不適用') {
+        dom.checkStatus.value = '已開立未兌現';
+      }
+      dom.checkFieldsBox.classList.remove('hidden');
+    }
+
+    function resetLedgerForm() {
+      if (!dom.ledgerForm) return;
+      dom.ledgerForm.reset();
+      dom.editingRecordId.value = '';
+      dom.recordDate.value = getTodayISO();
+      dom.ledgerType.value = 'AP';
+      dom.recordStatus.value = '待處理';
+      dom.paymentMethod.value = '匯款';
+      dom.checkStatus.value = '不適用';
+      dom.includeInSettlement.checked = true;
+      dom.formTitle.textContent = '新增應付／應收帳務紀錄';
+      dom.submitRecordBtn.textContent = '加入帳務清單';
+      dom.cancelEditBtn.classList.add('hidden');
+      syncCheckFieldsState();
+    }
+
+    function loadSheetWebhookSettings() {
+      try {
+        sheetWebhookUrl = localStorage.getItem(`ap_ar_sheet_webhook_${activeProfile}`) || '';
+      } catch (_) {
+        sheetWebhookUrl = '';
+      }
+      if (dom.sheetWebhookUrlInput) {
+        dom.sheetWebhookUrlInput.value = sheetWebhookUrl;
+      }
+      if (dom.sheetWebhookStatus) {
+        dom.sheetWebhookStatus.textContent = sheetWebhookUrl
+          ? '已設定同步網址'
+          : '尚未設定同步網址';
+      }
+    }
+
+    function updateCloudBadge(text, mode = 'local') {
+      if (!dom.cloudSyncBadge) return;
+      dom.cloudSyncBadge.textContent = text;
+      if (mode === 'synced') {
+        dom.cloudSyncBadge.className =
+          'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums';
+      } else if (mode === 'syncing') {
+        dom.cloudSyncBadge.className =
+          'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 tabular-nums';
+      } else {
+        dom.cloudSyncBadge.className =
+          'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 tabular-nums';
+      }
+    }
+
+    function saveProfileRecords() {
+      const payload = {
+        records,
+        pettyCashBaseAmount,
+        pettyCashBalance,
+        pettyCashLastOpText,
+        pettyCashEntries,
+        updatedAt: new Date().toISOString()
+      };
+      try {
+        localStorage.setItem(`ap_ar_helper_data_${activeProfile}`, JSON.stringify(payload));
+      } catch (_) {}
+      pushPayloadToCloud(payload, false);
+    }
+
+    function loadProfileRecords(profileId, forceReset = false) {
+      activeProfile = profileId || 'xiaoya';
+      const storageKey = `ap_ar_helper_data_${activeProfile}`;
+      let loaded = null;
+
+      if (!forceReset) {
+        try {
+          const raw = localStorage.getItem(storageKey);
+          if (raw) {
+            loaded = JSON.parse(raw);
+          }
+        } catch (_) {
+          loaded = null;
+        }
+      }
+
+      const data = loaded && Array.isArray(loaded.records) ? loaded : createSeedData(activeProfile);
+      records = Array.isArray(data.records) ? data.records : [];
+      pettyCashEntries = Array.isArray(data.pettyCashEntries) ? data.pettyCashEntries : [];
+
+      const totalDeducted = pettyCashEntries
+        .filter((entry) => entry.entryType !== 'REPLENISH')
+        .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+      const totalReplenished = pettyCashEntries
+        .filter((entry) => entry.entryType === 'REPLENISH')
+        .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+
+      pettyCashBaseAmount = Number.isFinite(Number(data.pettyCashBaseAmount))
+        ? Number(data.pettyCashBaseAmount)
+        : Number(data.pettyCashBalance ?? 800) + totalDeducted - totalReplenished;
+
+      pettyCashBalance = Math.round(pettyCashBaseAmount - totalDeducted + totalReplenished);
+      pettyCashLastOpText = String(data.pettyCashLastOpText || '');
+
+      if (forceReset) {
+        saveProfileRecords();
+      }
+
+      loadSheetWebhookSettings();
+      renderAll();
+    }
+
+    async function pushPayloadToCloud(payload, showFeedback = false) {
+      if (!cloudReady || !cloudDb) {
+        updateCloudBadge('本機已存', 'local');
+        if (showFeedback) {
+          showToast('目前為本機儲存模式，資料已安全存於瀏覽器');
+        }
+        return;
+      }
+
+      try {
+        updateCloudBadge('同步中...', 'syncing');
+        const { doc, setDoc } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+        const ref = doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'profiles', `ledger_${activeProfile}`);
+        await setDoc(ref, {
+          ...payload,
+          memberId: activeProfile,
+          syncedAt: new Date().toISOString()
+        });
+        updateCloudBadge('雲端已同步', 'synced');
+        if (showFeedback) {
+          showToast('已同步最新帳務至雲端');
+        }
+      } catch (_) {
+        updateCloudBadge('本機已存', 'local');
+        if (showFeedback) {
+          showToast('雲端同步未連線，資料已保存在本機', 'warn');
+        }
+      }
+    }
+
+    async function initCloudConnection() {
+      updateCloudBadge('本機已存', 'local');
+      try {
+        if (typeof window.__firebase_config === 'string' && window.__firebase_config.trim()) {
+          const cfg = JSON.parse(window.__firebase_config);
+          cloudAppId = String(window.__app_id || 'default-app-id');
+          const { initializeApp } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+          const { getFirestore } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+          const { getAuth, signInAnonymously } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+
+          const app = initializeApp(cfg);
+          const auth = getAuth(app);
+          const cred = await signInAnonymously(auth);
+          cloudUserId = cred?.user?.uid || null;
+          cloudDb = getFirestore(app);
+          cloudReady = Boolean(cloudDb && cloudUserId);
+          if (cloudReady) {
+            updateCloudBadge('雲端已連線', 'synced');
+          }
+        }
+      } catch (_) {
+        cloudReady = false;
+        updateCloudBadge('本機已存', 'local');
+      }
+    }
+
+    function exportLedgerToSheetCsv() {
+      const headers = ['類型', '日期', '對象／項目', '分類／動作', '金額', '狀態', '方式／單據', '備註'];
+      const rows = [headers.join(',')];
+
+      records.forEach((r) => {
+        const line = [
+          r.type === 'AR' ? '應收帳款(AR)' : '應付帳款(AP)',
+          r.date || '',
+          r.counterparty || '',
+          r.category || '',
+          Number(r.amount || 0),
+          r.status || '',
+          `${r.paymentMethod || ''} ${r.checkNumber ? `支票:${r.checkNumber}` : ''} ${r.invoiceNo ? `單據:${r.invoiceNo}` : ''}`.trim(),
+          r.note || ''
+        ].map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`);
+        rows.push(line.join(','));
+      });
+
+      pettyCashEntries.forEach((pc) => {
+        const line = [
+          '零用金紀錄',
+          pc.date || '',
+          pc.item || '',
+          pc.entryType === 'REPLENISH' ? '撥補' : '扣除',
+          pc.entryType === 'REPLENISH' ? Number(pc.amount || 0) : -Number(pc.amount || 0),
+          '已記錄',
+          '零用金',
+          pc.note || ''
+        ].map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`);
+        rows.push(line.join(','));
+      });
+
+      const bom = '\uFEFF';
+      const blob = new Blob([bom + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `帳務明細_${activeProfile}_${getTodayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已匯出 CSV 檔案，可直接開啟或匯入 Google 試算表');
+    }
+
+    async function pushToGoogleSheetWebhook() {
+      if (!sheetWebhookUrl) {
+        showToast('請先輸入並儲存 Google Apps Script 同步網址', 'warn');
+        return;
+      }
+      try {
+        await fetch(sheetWebhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            profileId: activeProfile,
+            memberName: currentMember?.name || activeProfile,
+            exportedAt: new Date().toISOString(),
+            records,
+            pettyCashBaseAmount,
+            pettyCashBalance,
+            pettyCashEntries
+          })
+        });
+        showToast('已送出帳務資料至 Google 試算表網址');
+      } catch (_) {
+        showToast('推送失敗，請檢查網址是否正確', 'error');
+      }
+    }
+
+    function toggleRecordStatus(id) {
+      const target = records.find((r) => r.id === id);
+      if (!target) return;
+      target.status = target.status === '已沖銷' ? '待處理' : '已沖銷';
+      saveProfileRecords();
+      renderAll();
+      showToast(`已將「${target.counterparty}」標記為「${target.status}」`);
+    }
+
+    function toggleRecordSettlement(id) {
+      const target = records.find((r) => r.id === id);
+      if (!target) return;
+      target.includeInSettlement = !target.includeInSettlement;
+      saveProfileRecords();
+      renderSettlementPreview();
+      renderSummaryCards();
+    }
+
+    function editLedgerRecord(id) {
+      const target = records.find((r) => r.id === id);
+      if (!target) return;
+
+      dom.editingRecordId.value = target.id;
+      dom.ledgerType.value = target.type || 'AP';
+      dom.recordDate.value = target.date || getTodayISO();
+      dom.recordAmount.value = target.amount || '';
+      dom.counterpartyInput.value = target.counterparty || '';
+      dom.accountCategory.value = target.category || '其他';
+      dom.recordStatus.value = target.status || '待處理';
+      dom.paymentMethod.value = target.paymentMethod || '匯款';
+      dom.invoiceNo.value = target.invoiceNo || '';
+      dom.checkNumber.value = target.checkNumber || '';
+      dom.checkDueDate.value = target.checkDueDate || '';
+      dom.checkStatus.value = target.checkStatus || '不適用';
+      dom.recordNote.value = target.note || '';
+      dom.includeInSettlement.checked = Boolean(target.includeInSettlement);
+
+      dom.formTitle.textContent = '編輯應付／應收帳務紀錄';
+      dom.submitRecordBtn.textContent = '儲存修改';
+      dom.cancelEditBtn.classList.remove('hidden');
+      syncCheckFieldsState();
+      dom.ledgerForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function deleteLedgerRecord(id) {
+      const index = records.findIndex((r) => r.id === id);
+      if (index < 0) return;
+      const removed = records[index];
+      records.splice(index, 1);
+      if (dom.editingRecordId.value === id) {
+        resetLedgerForm();
+      }
+      saveProfileRecords();
+      renderAll();
+      showToast(`已刪除「${removed.counterparty}」的帳務紀錄`);
+    }
+
+    function deletePettyCashEntry(id) {
+      const idx = pettyCashEntries.findIndex((e) => e.id === id);
+      if (idx < 0) return;
+      const removed = pettyCashEntries[idx];
+      pettyCashEntries.splice(idx, 1);
+
+      const totalDeducted = pettyCashEntries
+        .filter((entry) => entry.entryType !== 'REPLENISH')
+        .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+      const totalReplenished = pettyCashEntries
+        .filter((entry) => entry.entryType === 'REPLENISH')
+        .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+
+      pettyCashBalance = Math.round(Number(pettyCashBaseAmount || 0) - totalDeducted + totalReplenished);
+      pettyCashLastOpText = `原填 ${Number(pettyCashBaseAmount || 0).toLocaleString('zh-Hant-TW')} － 扣除 ${totalDeducted.toLocaleString('zh-Hant-TW')} ＋ 撥補 ${totalReplenished.toLocaleString('zh-Hant-TW')} ＝ 剩 ${pettyCashBalance.toLocaleString('zh-Hant-TW')}`;
+
+      saveProfileRecords();
+      renderAll();
+      showToast(`已刪除零用金紀錄「${removed.item}」`);
+    }
+
+    function renderSummaryCards() {
+      const apList = records.filter((r) => r.type === 'AP');
+      const arList = records.filter((r) => r.type === 'AR');
+
+      const apTotal = apList.reduce((s, r) => s + Number(r.amount || 0), 0);
+      const apPending = apList
+        .filter((r) => r.status !== '已沖銷')
+        .reduce((s, r) => s + Number(r.amount || 0), 0);
+
+      const arTotal = arList.reduce((s, r) => s + Number(r.amount || 0), 0);
+      const arPending = arList
+        .filter((r) => r.status !== '已沖銷')
+        .reduce((s, r) => s + Number(r.amount || 0), 0);
+
+      const unpresentedChecks = records.filter((r) => r.checkStatus === '已開立未兌現');
+      const unpresentedTotal = unpresentedChecks.reduce((s, r) => s + Number(r.amount || 0), 0);
+
+      const bankInterestSum = records
+        .filter((r) => r.category === '銀行利息')
+        .reduce((s, r) => s + Number(r.amount || 0), 0);
+
+      if (dom.apCountBadge) dom.apCountBadge.textContent = `${apList.length} 筆`;
+      if (dom.apTotalAmount) dom.apTotalAmount.textContent = formatCurrency(apTotal);
+      if (dom.apPendingAmount) dom.apPendingAmount.textContent = formatCurrency(apPending);
+
+      if (dom.arCountBadge) dom.arCountBadge.textContent = `${arList.length} 筆`;
+      if (dom.arTotalAmount) dom.arTotalAmount.textContent = formatCurrency(arTotal);
+      if (dom.arPendingAmount) dom.arPendingAmount.textContent = formatCurrency(arPending);
+
+      if (dom.unpresentedCheckCount) {
+        dom.unpresentedCheckCount.textContent = `未兌現 ${unpresentedChecks.length} 張`;
+      }
+      if (dom.unpresentedCheckAmount) {
+        dom.unpresentedCheckAmount.textContent = formatCurrency(unpresentedTotal);
+      }
+      if (dom.bankInterestTotal) {
+        dom.bankInterestTotal.textContent = formatCurrency(bankInterestSum);
+      }
+
+      const totalDeducted = pettyCashEntries
+        .filter((entry) => entry.entryType !== 'REPLENISH')
+        .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+      const totalReplenished = pettyCashEntries
+        .filter((entry) => entry.entryType === 'REPLENISH')
+        .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+
+      const baseAmt = Number(pettyCashBaseAmount || 0);
+      const computedRem = Math.round(baseAmt - totalDeducted + totalReplenished);
+      pettyCashBalance = computedRem;
+
+      if (dom.pettyCashRemainingAmount) {
+        dom.pettyCashRemainingAmount.textContent = formatCurrency(computedRem);
+      }
+      if (dom.pettyCashLowBadge) {
+        dom.pettyCashLowBadge.classList.toggle('hidden', computedRem > 500);
+      }
+      if (dom.pettyCashDeductedText) {
+        dom.pettyCashDeductedText.textContent = `-${formatCurrency(totalDeducted)}`;
+      }
+      if (dom.pettyCashReplenishedText) {
+        dom.pettyCashReplenishedText.textContent = `+${formatCurrency(totalReplenished)}`;
+      }
+      if (dom.pettyCashCalcFormulaText) {
+        dom.pettyCashCalcFormulaText.textContent = `原填 ${baseAmt.toLocaleString('zh-Hant-TW')} － 扣除 ${totalDeducted.toLocaleString('zh-Hant-TW')} ＋ 撥補 ${totalReplenished.toLocaleString('zh-Hant-TW')} ＝ ${computedRem.toLocaleString('zh-Hant-TW')}`;
+      }
+    }
+
+    function renderSettlementPreview() {
+      const selected = records.filter((r) => Boolean(r.includeInSettlement));
+      const apSum = selected
+        .filter((r) => r.type === 'AP')
+        .reduce((s, r) => s + Number(r.amount || 0), 0);
+      const arSum = selected
+        .filter((r) => r.type === 'AR')
+        .reduce((s, r) => s + Number(r.amount || 0), 0);
+      const net = arSum - apSum;
+
+      if (dom.settlementCountBadge) {
+        dom.settlementCountBadge.textContent = `已勾選 ${selected.length} 筆`;
+      }
+      if (dom.previewApAmount) dom.previewApAmount.textContent = formatCurrency(apSum);
+      if (dom.previewArAmount) dom.previewArAmount.textContent = formatCurrency(arSum);
+      if (dom.previewNetAmount) {
+        dom.previewNetAmount.textContent = formatCurrency(net);
+        dom.previewNetAmount.className = `text-lg sm:text-xl font-extrabold ${
+          net < 0 ? 'text-rose-600' : 'text-emerald-700'
+        }`;
+      }
+
+      if (!dom.settlementPreviewList) return;
+      if (selected.length === 0) {
+        dom.settlementPreviewList.innerHTML =
+          '<div class="text-xs text-slate-400 text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-200">尚未勾選任何列入本次核對的項目</div>';
+        return;
+      }
+
+      dom.settlementPreviewList.innerHTML = selected
+        .map(
+          (r) => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+            <div class="min-w-0">
+              <div class="font-semibold text-slate-800 truncate">
+                <span class="${
+                  r.type === 'AR' ? 'text-emerald-700' : 'text-rose-600'
+                } font-bold mr-1">[${r.type}]</span>
+                ${escapeHtml(r.counterparty)}
+              </div>
+              <div class="text-[11px] text-slate-500 truncate">${escapeHtml(r.category)} · ${escapeHtml(r.date)}</div>
+            </div>
+            <div class="font-bold tabular-nums shrink-0 ${
+              r.type === 'AR' ? 'text-emerald-700' : 'text-rose-600'
+            }">
+              ${r.type === 'AR' ? '+' : '-'}${formatCurrency(r.amount)}
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function renderLedgerTable() {
+      if (!dom.ledgerTableBody) return;
+      const typeFilter = dom.filterType?.value || 'ALL';
+      const statusFilter = dom.filterStatus?.value || 'ALL';
+      const catFilter = dom.filterCategory?.value || 'ALL';
+      const keyword = (dom.searchKeyword?.value || '').trim().toLowerCase();
+
+      const filtered = records.filter((r) => {
+        if (typeFilter !== 'ALL' && r.type !== typeFilter) return false;
+        if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
+        if (catFilter !== 'ALL' && r.category !== catFilter) return false;
+        if (keyword) {
+          const haystack = `${r.counterparty || ''} ${r.category || ''} ${r.checkNumber || ''} ${r.invoiceNo || ''} ${r.note || ''}`.toLowerCase();
+          if (!haystack.includes(keyword)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        dom.ledgerTableBody.innerHTML =
+          '<tr><td colspan="9" class="py-8 text-center text-xs text-slate-400">查無符合條件的應付／應收帳務紀錄</td></tr>';
+        return;
+      }
+
+      dom.ledgerTableBody.innerHTML = filtered
+        .map((r) => {
+          const isAr = r.type === 'AR';
+          const isCleared = r.status === '已沖銷';
+          const checkBadge =
+            r.checkStatus && r.checkStatus !== '不適用'
+              ? `<span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                  r.checkStatus === '已開立未兌現'
+                    ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                    : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                }">${escapeHtml(r.checkStatus)}</span>`
+              : '';
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-3">
+                <input
+                  type="checkbox"
+                  ${r.includeInSettlement ? 'checked' : ''}
+                  onchange="toggleRecordSettlement('${escapeHtml(r.id)}')"
+                  class="w-4 h-4 rounded text-indigo-600 cursor-pointer"
+                  aria-label="列入本次核對"
+                />
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap text-slate-600 tabular-nums">${escapeHtml(r.date)}</td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold ${
+                  isAr ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'
+                }">
+                  ${isAr ? '應收 AR' : '應付 AP'}
+                </span>
+              </td>
+              <td class="py-3 px-3 font-semibold text-slate-900">
+                <div>${escapeHtml(r.counterparty)}</div>
+                ${r.note ? `<div class="text-[11px] font-normal text-slate-400 truncate max-w-[200px]">${escapeHtml(r.note)}</div>` : ''}
+              </td>
+              <td class="py-3 px-3 text-slate-700">
+                <div class="font-medium">${escapeHtml(r.category)}</div>
+                <div class="text-[11px] text-slate-400">${escapeHtml(r.paymentMethod || '')}</div>
+              </td>
+              <td class="py-3 px-3 text-xs text-slate-600">
+                ${r.checkNumber ? `<div class="font-mono">票：${escapeHtml(r.checkNumber)}</div>` : ''}
+                ${r.invoiceNo ? `<div class="text-slate-500">單：${escapeHtml(r.invoiceNo)}</div>` : ''}
+                ${!r.checkNumber && !r.invoiceNo ? '<span class="text-slate-300">-</span>' : ''}
+                ${checkBadge}
+              </td>
+              <td class="py-3 px-3 text-right font-bold tabular-nums whitespace-nowrap ${
+                isAr ? 'text-emerald-700' : 'text-rose-600'
+              }">
+                ${formatCurrency(r.amount)}
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <button
+                  type="button"
+                  onclick="toggleRecordStatus('${escapeHtml(r.id)}')"
+                  class="px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer ${
+                    isCleared
+                      ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                      : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
+                  }"
+                >
+                  ${escapeHtml(r.status || '待處理')}
+                </button>
+              </td>
+              <td class="py-3 px-3 text-right whitespace-nowrap space-x-1.5">
+                <button
+                  type="button"
+                  onclick="editLedgerRecord('${escapeHtml(r.id)}')"
+                  class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  編輯
+                </button>
+                <button
+                  type="button"
+                  onclick="deleteLedgerRecord('${escapeHtml(r.id)}')"
+                  class="px-2.5 py-1 rounded-lg border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                >
+                  刪除
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function renderPettyCashTable() {
+      if (!dom.pettyCashTableBody) return;
+      if (!pettyCashEntries || pettyCashEntries.length === 0) {
+        dom.pettyCashTableBody.innerHTML =
+          '<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">尚無零用金扣除或撥補紀錄，可於左側表單登記</td></tr>';
+        return;
+      }
+
+      dom.pettyCashTableBody.innerHTML = pettyCashEntries
+        .map((entry) => {
+          const isReplenish = entry.entryType === 'REPLENISH';
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-2.5 px-3 whitespace-nowrap text-slate-600 tabular-nums">${escapeHtml(entry.date)}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${
+                  isReplenish
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-rose-50 text-rose-600 border border-rose-200'
+                }">
+                  ${isReplenish ? '撥補（+）' : '扣除（-）'}
+                </span>
+              </td>
+              <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(entry.item)}</td>
+              <td class="py-2.5 px-3 text-xs text-slate-500">${escapeHtml(entry.note || '-')}</td>
+              <td class="py-2.5 px-3 text-right font-bold tabular-nums whitespace-nowrap ${
+                isReplenish ? 'text-emerald-700' : 'text-rose-600'
+              }">
+                ${isReplenish ? '+' : '-'}${formatCurrency(entry.amount)}
+              </td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                <button
+                  type="button"
+                  onclick="deletePettyCashEntry('${escapeHtml(entry.id)}')"
+                  class="px-2.5 py-1 rounded-lg border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                >
+                  刪除
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function renderAll() {
+      renderSummaryCards();
+      renderSettlementPreview();
+      renderLedgerTable();
+      renderPettyCashTable();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      dom.recordDate.value = getTodayISO();
+      dom.pettyEntryDate.value = getTodayISO();
+      initMemberAccounts();
+      bindEvents();
+      loadProfileRecords(activeProfile, false);
+      initCloudConnection();
+    });
+  </script>
+</body>
+</html>
